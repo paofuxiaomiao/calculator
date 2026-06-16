@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幼儿园请假退费模拟计算器</title>
+    <style>
+        :root {
+            --primary-blue: #4169E1;   /* 皇家蓝 Royal Blue */
+            --deep-blue: #002366;      /* 深蓝色 */
+            --accent-blue: #7FB3D5;    /* 浅蓝色 */
+            --bg-light: #F7F9FC;       /* 浅蓝灰色背景 */
+            --border-color: #D1D9E6;
+            --text-dark: #2C3E50;
+        }
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border: 1px solid var(--border-color);
+        }
+        h1 {
+            color: var(--primary-blue);
+            text-align: center;
+            margin-bottom: 5px;
+            padding-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: var(--deep-blue);
+            font-size: 15px;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+        .subtitle::before, .subtitle::after {
+            content: " — ";
+            color: var(--accent-blue);
+        }
+        .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            border-left: 4px solid var(--deep-blue);
+            padding-left: 10px;
+            font-size: 17px;
+        }
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 600px) {
+            .grid-inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #555;
+        }
+        input[type="number"], input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+            outline-color: var(--primary-blue);
+        }
+        .btn-calc {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(65, 105, 225, 0.2);
+            letter-spacing: 2px;
+        }
+        .btn-calc:hover {
+            background-color: #3152B7;
+            box-shadow: 0 6px 12px rgba(65, 105, 225, 0.3);
+            transform: translateY(-1px);
+        }
+        .result-box {
+            margin-top: 30px;
+            background: #F0F4FF;
+            padding: 25px;
+            border-radius: 10px;
+            display: none;
+            border: 1px solid #D6E0FF;
+        }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .result-total {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--deep-blue);
+            margin-top: 20px;
+            text-align: right;
+        }
+        .rules-summary {
+            font-size: 14px;
+            color: #444;
+            background: #F8FAFF;
+            padding: 25px;
+            border-radius: 8px;
+            margin-top: 25px;
+            border: 1px solid var(--border-color);
+        }
+        .rules-summary ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        .rules-summary li {
+            margin-bottom: 8px;
+        }
+        .special-rule {
+            color: #c0392b;
+            font-weight: bold;
+        }
+        .note {
+            font-size: 12px;
+            color: #888;
+            margin-top: 20px;
+            border-left: 4px solid var(--border-color);
+            padding-left: 15px;
+            line-height: 1.8;
+        }
+        .process-detail {
+            font-size: 14px;
+            color: #555;
+            background: #fff;
+            padding: 15px;
+            border: 1px solid #eee;
+            margin-top: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            border-radius: 6px;
+        }
+        .missing-info {
+            color: #d9534f;
+            font-size: 11px;
+            background: #fff5f5;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>幼儿园请假退费模拟计算器</h1>
+    <div class="subtitle">前提：单次连续请假 (包含特殊月份规则)</div>
+
+    <!-- 1. 费用标准 -->
+    <div class="section">
+        <div class="section-title">1. 设置费用标准</div>
+        <div class="grid-inputs">
+            <div>
+                <label>月保教费 (元)</label>
+                <input type="number" id="monthlyEduFee" placeholder="请输入每月保教费">
+            </div>
+            <div>
+                <label>月伙食费 (元)</label>
+                <input type="number" id="monthlyMealFee" placeholder="请输入每月伙食费">
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 请假时间 -->
+    <div class="section">
+        <div class="section-title">2. 选择请假时间</div>
+        <div class="grid-inputs">
+            <div>
+                <label>开始日期</label>
+                <input type="date" id="startDate">
+            </div>
+            <div>
+                <label>结束日期</label>
+                <input type="date" id="endDate">
+            </div>
+        </div>
+        <p style="font-size: 12px; color: var(--deep-blue); margin-top: 10px; font-weight: 500;">
+            * 系统自动识别 2026 年法定工作日、补班安排及<strong>特殊月份 (8月、腊月十六至正月十五)</strong>。
+        </p>
+    </div>
+
+    <button class="btn-calc" onclick="calculateRefund()">立即核算金额</button>
+
+    <!-- 3. 计算结果展示 -->
+    <div id="resultArea" class="result-box">
+        <div class="section-title">核算明细结果</div>
+        <div id="calculationProcess" class="process-detail"></div>
+        <div class="result-item" style="margin-top:20px;">
+            <span>保教费退费：</span>
+            <span id="eduRefundAmount" style="font-weight:bold;">¥ 0.00</span>
+        </div>
+        <div class="result-item">
+            <span>伙食费退费：</span>
+            <span id="mealRefundAmount" style="font-weight:bold;">¥ 0.00</span>
+        </div>
+        <div class="result-total">
+            预计总退费：<span id="totalRefundAmount">¥ 0.00</span>
+        </div>
+    </div>
+
+    <!-- 4. 退费规则简述 -->
+    <div class="rules-summary">
+        <strong style="color:var(--primary-blue); font-size:16px;">退费规则简述：</strong>
+        <div style="margin-top: 15px;">
+            <strong>日费标准：</strong>月费 ÷ 22。<br><br>
+            <strong>保教费规则：</strong>
+            <ul>
+                <li>覆盖完整月  → 退全月月费 + 超出整月部分的连续工作日日费。</li>
+                <li>未覆盖完整月：连续请假工作日满 22 个工作日退对应日费；不满 22 个工作日不予退还。</li>
+                <li class="special-rule">【特殊月份例外】：夏季(8月)或冬季(腊月十六至正月十五)内，若未跨整月但连续请假工作日 ≥ 5天，按该时段内实际连续请假工作日天数退费。</li>
+            </ul>
+            <strong>伙食费规则：</strong>
+            <ul>
+                <li>覆盖完整月  → 退全月月费 + 超出整月部分的连续工作日日费。</li>
+                <li>未覆盖完整月：连续请假工作日满 5 个工作日按对应日费退还；不足 5 个工作日不退。</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 5. 注意事项 -->
+    <div class="note">
+        <strong>特别提醒：</strong><br>
+        1. 请假期间的法定节假日，周末以及由市/区政府或教育部门要求的停课时段，均不予退费。<br>
+        2. 本计算器仅针对"常规连续请假"场景设计。如遇政府指令性停课，请以园所发布的核算账单为准。
+    </div>
+</div>
+
+<script>
+    // 2026年法定节假日数据
+    const HOLIDAYS_2026 = [
+        "2026-01-01", "2026-01-02", "2026-01-03", // 元旦
+        "2026-02-15", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-21", "2026-02-22", "2026-02-23", // 春节
+        "2026-04-04", "2026-04-05", "2026-04-06", // 清明
+        "2026-05-01", "2026-05-02", "2026-05-03", "2026-05-04", "2026-05-05", // 劳动节
+        "2026-06-19", "2026-06-20", "2026-06-21", // 端午
+        "2026-09-25", "2026-09-26", "2026-09-27", // 中秋
+        "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07" // 国庆
+    ];
+
+    // 2026年补班数据
+    const WORKDAYS_2026 = [
+        "2026-01-04", // 元旦补班
+        "2026-02-14", "2026-02-28", // 春节补班
+        "2026-05-10", // 劳动节补班
+        "2026-10-10", "2026-10-11" // 国庆补班
+    ];
+
+    // 特殊月份定义 (2026年)
+    const SPECIAL_PERIODS = [
+        { name: "夏季特殊月份(8月)", start: "2026-08-01", end: "2026-08-31" },
+        { name: "冬季特殊月份(腊月十六-正月十五)", start: "2026-02-03", end: "2026-03-03" }
+    ];
+
+    function formatDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function isWorkingDay(date) {
+        const dateString = formatDate(date);
+        if (HOLIDAYS_2026.includes(dateString)) return false;
+        if (WORKDAYS_2026.includes(dateString)) return true;
+        const day = date.getDay();
+        return day !== 0 && day !== 6;
+    }
+
+    function getMonthWorkingDays(year, month) {
+        let days = [];
+        let date = new Date(year, month, 1);
+        while (date.getMonth() === month) {
+            if (isWorkingDay(date)) {
+                days.push(formatDate(date));
+            }
+            date.setDate(date.getDate() + 1);
+        }
+        return days;
+    }
+
+    function isInSpecialPeriod(dateStr) {
+        for (let period of SPECIAL_PERIODS) {
+            if (dateStr >= period.start && dateStr <= period.end) return true;
+        }
+        return false;
+    }
+
+    function calculateRefund() {
+        const eduInput = document.getElementById('monthlyEduFee').value;
+        const mealInput = document.getElementById('monthlyMealFee').value;
+
+        if (!eduInput || !mealInput) {
+            alert("请完整填写月保教费和月伙食费");
+            return;
+        }
+
+        const mEduFee = parseFloat(eduInput);
+        const mMealFee = parseFloat(mealInput);
+        const dEduFee = mEduFee / 22;
+        const dMealFee = mMealFee / 22;
+
+        const startStr = document.getElementById('startDate').value;
+        const endStr = document.getElementById('endDate').value;
+
+        if (!startStr || !endStr) {
+            alert("请选择请假的起始和结束日期");
+            return;
+        }
+
+        const start = new Date(startStr);
+        const end = new Date(endStr);
+
+        if (start > end) {
+            alert("结束日期不能早于开始日期");
+            return;
+        }
+
+        let tempCurrent = new Date(start);
+        let totalWorkdays = 0;
+        let daysByMonth = {};
+        let specialPeriodWorkdays = 0;
+
+        // 1. 统计工作日
+        while (tempCurrent <= end) {
+            if (isWorkingDay(tempCurrent)) {
+                const dateStr = formatDate(tempCurrent);
+                totalWorkdays++;
+                
+                const monthKey = `${tempCurrent.getFullYear()}-${tempCurrent.getMonth()}`;
+                if (!daysByMonth[monthKey]) daysByMonth[monthKey] = [];
+                daysByMonth[monthKey].push(dateStr);
+
+                if (isInSpecialPeriod(dateStr)) {
+                    specialPeriodWorkdays++;
+                }
+            }
+            tempCurrent.setDate(tempCurrent.getDate() + 1);
+        }
+
+        // 2. 判定自然月
+        let fullMonths = [];
+        let partialWorkdaysCount = 0;
+        let processText = `<strong>时间核算分析：</strong><br>`;
+        processText += `单次连续请假工作日共：${totalWorkdays} 天<br>`;
+        processText += `其中特殊月份时段内工作日：${specialPeriodWorkdays} 天<br><br>`;
+
+        for (let key in daysByMonth) {
+            const [year, month] = key.split('-').map(Number);
+            const monthAllWorkdays = getMonthWorkingDays(year, month);
+            const leaveInMonth = daysByMonth[key];
+            
+            const missingDays = monthAllWorkdays.filter(d => !leaveInMonth.includes(d));
+            const isFull = monthAllWorkdays.length > 0 && missingDays.length === 0;
+            
+            if (isFull) {
+                fullMonths.push(key);
+                processText += `· [${year}年${month+1}月] 已覆盖该月所有工作日 → <strong>判定为完整月</strong><br>`;
+            } else {
+                let inSpecialCount = leaveInMonth.filter(d => isInSpecialPeriod(d)).length;
+                partialWorkdaysCount += leaveInMonth.length;
+                
+                processText += `· [${year}年${month+1}月] 非完整月 (请假 ${leaveInMonth.length} 天)`;
+                if (inSpecialCount > 0) {
+                    processText += ` [其中特殊时段: ${inSpecialCount}天]`;
+                }
+                processText += `<br>`;
+            }
+        }
+
+        let eduRefund = 0;
+        let mealRefund = 0;
+        const hasFullMonth = fullMonths.length > 0;
+
+        processText += `<br><strong>退费金额判定：</strong><br>`;
+
+        // 3. 保教费计算
+        if (hasFullMonth) {
+            eduRefund = (fullMonths.length * mEduFee) + (partialWorkdaysCount * dEduFee);
+            processText += `· 保教费：符合“覆盖自然月”规则，退月费+超出部分日费。<br>`;
+        } else if (totalWorkdays >= 22) {
+            eduRefund = totalWorkdays * dEduFee;
+            processText += `· 保教费：未覆盖完整月，但满 22 个工作日，按天退费。<br>`;
+        } else if (specialPeriodWorkdays >= 5) {
+            eduRefund = specialPeriodWorkdays * dEduFee;
+            processText += `· 保教费：未跨整月，但在特殊月份内满 5 天，<strong>退特殊时段内 ${specialPeriodWorkdays} 天费用</strong>。<br>`;
+        } else {
+            eduRefund = 0;
+            processText += `· 保教费：不满足完整月、22天或特殊月份(5天)规则，<strong>不予退还</strong>。<br>`;
+        }
+
+        // 4. 伙食费计算
+        if (hasFullMonth) {
+            mealRefund = (fullMonths.length * mMealFee) + (partialWorkdaysCount * dMealFee);
+            processText += `· 伙食费：符合“覆盖自然月”规则，按月+日计退。<br>`;
+        } else {
+            if (totalWorkdays >= 5) {
+                mealRefund = totalWorkdays * dMealFee;
+                processText += `· 伙食费：未覆盖完整月，但连续满 5 个工作日，按天退费。<br>`;
+            } else {
+                mealRefund = 0;
+                processText += `· 伙食费：连续请假不足 5 个工作日，<strong>不予退还</strong>。<br>`;
+            }
+        }
+
+        // 5. 显示
+        document.getElementById('resultArea').style.display = 'block';
+        document.getElementById('calculationProcess').innerHTML = processText;
+        document.getElementById('eduRefundAmount').innerText = `¥ ${eduRefund.toFixed(2)}`;
+        document.getElementById('mealRefundAmount').innerText = `¥ ${mealRefund.toFixed(2)}`;
+        document.getElementById('totalRefundAmount').innerText = `¥ ${(eduRefund + mealRefund).toFixed(2)}`;
+    }
+</script>
+
+</body>
+</html>
